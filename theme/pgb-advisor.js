@@ -340,68 +340,123 @@
       });
   }
 
-  // "Notify me when it's back": shown when Pari says a product is sold out. Saves a phone or email;
-  // the team sees the list on the dashboard and contacts the shopper when stock arrives.
+  // "Notify me when it's back": shown when Pari says a product is sold out. Step 1 is a card with a
+  // "Give your details" button; tapping it asks for mobile number and email. Saved for the team's dashboard.
   var notifyCss = false;
+  function notifyStyles() {
+    if (notifyCss) return;
+    notifyCss = true;
+    var st = document.createElement("style");
+    st.textContent =
+      ".pgba-nt{margin:6px 0 12px;border:1px solid #e3ebe9;border-radius:16px;background:#fff;box-shadow:0 4px 14px rgba(12,84,78,.08);overflow:hidden}" +
+      ".pgba-nt-top{display:flex;gap:12px;padding:12px;align-items:center}" +
+      ".pgba-nt-img{width:62px;height:62px;border-radius:12px;object-fit:cover;background:#f3f4f2;flex:none}" +
+      ".pgba-nt-pill{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#b23a5b;background:#fbe9ef;border-radius:999px;padding:3px 8px;margin-bottom:4px}" +
+      ".pgba-nt-t{font-size:13.5px;font-weight:600;line-height:1.3;color:#1a1a1a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
+      ".pgba-nt-sub{font-size:12px;color:#6b7472;margin-top:3px}" +
+      ".pgba-nt-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-top:1px solid #e3ebe9;background:#0c544e;color:#fff;font-weight:600;font-size:14px;padding:12px;cursor:pointer;font-family:inherit}" +
+      ".pgba-nt-cta:hover{background:#0a4741}" +
+      ".pgba-nt-form{padding:4px 12px 12px;border-top:1px solid #e3ebe9;background:#f7faf9}" +
+      ".pgba-nt-form label{display:block;font-size:12px;font-weight:600;color:#3d4644;margin:10px 0 4px}" +
+      ".pgba-nt-ph{display:flex;align-items:center;border:1px solid #cfdcd9;border-radius:10px;background:#fff;overflow:hidden}" +
+      ".pgba-nt-ph span{padding:0 4px 0 10px;font-size:14px;color:#6b7472}" +
+      ".pgba-nt-form input{width:100%;box-sizing:border-box;border:1px solid #cfdcd9;border-radius:10px;padding:10px;font-size:15px;background:#fff;font-family:inherit;outline:none}" +
+      ".pgba-nt-ph input{border:0;border-radius:0;padding-left:4px}" +
+      ".pgba-nt-form input:focus,.pgba-nt-ph:focus-within{border-color:#0c544e;box-shadow:0 0 0 2px rgba(12,84,78,.12)}" +
+      ".pgba-nt-ph input:focus{box-shadow:none}" +
+      ".pgba-nt-go{width:100%;margin-top:12px;border:0;border-radius:10px;background:#0c544e;color:#fff;font-weight:600;font-size:14px;padding:11px;cursor:pointer;font-family:inherit}" +
+      ".pgba-nt-go:disabled{opacity:.6}" +
+      ".pgba-nt-e{font-size:12px;color:#b23a3a;margin-top:8px}" +
+      ".pgba-nt-s{font-size:11px;color:#7a8381;margin-top:8px;line-height:1.4}" +
+      ".pgba-nt-ok{display:flex;gap:10px;align-items:flex-start;padding:12px;border-top:1px solid #e3ebe9;background:#eef7f4;color:#0c544e;font-size:13px;line-height:1.4}" +
+      ".pgba-nt-ok b{display:block;font-size:14px;margin-bottom:2px}" +
+      ".pgba-nt-tick{flex:none;width:24px;height:24px;border-radius:50%;background:#0c544e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}";
+    document.head.appendChild(st);
+  }
   function notifyBox(n) {
-    if (!notifyCss) {
-      notifyCss = true;
-      var st = document.createElement("style");
-      st.textContent = ".pgba-notify{margin:4px 0 10px;padding:12px;border:1px solid #d7e5e3;border-radius:14px;background:#f4f9f8}" +
-        ".pgba-notify-h{font-weight:600;font-size:13.5px;color:#0c544e;margin-bottom:2px}" +
-        ".pgba-notify-p{font-size:12.5px;color:#444;margin-bottom:8px}" +
-        ".pgba-notify form{display:flex;gap:6px}" +
-        ".pgba-notify input{flex:1;min-width:0;padding:9px 10px;border:1px solid #c9d6d4;border-radius:10px;font-size:14px;background:#fff}" +
-        ".pgba-notify button{padding:9px 12px;border:0;border-radius:10px;background:#0c544e;color:#fff;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}" +
-        ".pgba-notify button:disabled{opacity:.6}" +
-        ".pgba-notify-s{font-size:11px;color:#777;margin-top:6px}" +
-        ".pgba-notify-e{font-size:12px;color:#b23a3a;margin-top:6px}" +
-        ".pgba-notify-ok{font-size:13px;color:#0c544e;font-weight:600}";
-      document.head.appendChild(st);
+    notifyStyles();
+    var box = el("div", "pgba-nt");
+    var top = el("div", "pgba-nt-top");
+    if (n.image) {
+      var img = el("img", "pgba-nt-img");
+      img.src = n.image; img.alt = n.title; img.loading = "lazy"; img.width = 62; img.height = 62;
+      top.appendChild(img);
     }
-    var box = el("div", "pgba-notify");
-    box.appendChild(el("div", "pgba-notify-h", "🔔 Get notified when it's back"));
-    box.appendChild(el("div", "pgba-notify-p", n.title));
-    var f = el("form");
-    var inp = el("input");
-    inp.type = "text";
-    inp.inputMode = "email";
-    inp.autocomplete = "on";
-    inp.maxLength = 80;
-    inp.placeholder = "WhatsApp number or email";
-    inp.setAttribute("aria-label", "Your WhatsApp number or email");
-    var b = el("button", null, "Notify me");
-    b.type = "submit";
-    f.appendChild(inp);
-    f.appendChild(b);
-    box.appendChild(f);
-    var err = el("div", "pgba-notify-e");
-    box.appendChild(err);
-    box.appendChild(el("div", "pgba-notify-s", "We'll only use this to tell you when this product is back in stock."));
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var v = inp.value.trim();
-      var ok = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v) || /^(\+?91|0)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, ""));
-      if (!ok) { err.textContent = "Please enter a valid 10-digit mobile number or email."; return; }
-      err.textContent = "";
-      b.disabled = true;
-      b.textContent = "Saving...";
-      fetch(API.replace(/\/$/, "") + "/notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sid: SID, handle: n.handle, contact: v, page: location.pathname })
-      })
-        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-        .then(function (res) {
-          if (!res.ok) throw new Error((res.d && res.d.error) || "");
-          box.innerHTML = "";
-          box.appendChild(el("div", "pgba-notify-ok", "✓ Done! We'll let you know when " + n.title + " is back."));
+    var info = el("div");
+    info.appendChild(el("span", "pgba-nt-pill", "Out of stock"));
+    info.appendChild(el("div", "pgba-nt-t", n.title));
+    info.appendChild(el("div", "pgba-nt-sub", "Get a message as soon as it's back."));
+    top.appendChild(info);
+    box.appendChild(top);
+
+    var cta = el("button", "pgba-nt-cta", "🔔 Give your details");
+    cta.type = "button";
+    box.appendChild(cta);
+
+    cta.addEventListener("click", function () {
+      track("link_click", { label: "Notify me: give details", where: "notify", handle: n.handle });
+      cta.remove();
+      var f = el("form", "pgba-nt-form");
+      f.noValidate = true;
+      f.appendChild(el("label", null, "Mobile number (WhatsApp)"));
+      var phWrap = el("div", "pgba-nt-ph");
+      phWrap.appendChild(el("span", null, "+91"));
+      var ph = el("input");
+      ph.type = "tel"; ph.inputMode = "numeric"; ph.autocomplete = "tel-national"; ph.maxLength = 14;
+      ph.placeholder = "10-digit mobile number";
+      ph.setAttribute("aria-label", "Mobile number");
+      phWrap.appendChild(ph);
+      f.appendChild(phWrap);
+      f.appendChild(el("label", null, "Email"));
+      var em = el("input");
+      em.type = "email"; em.inputMode = "email"; em.autocomplete = "email"; em.maxLength = 80;
+      em.placeholder = "you@example.com";
+      em.setAttribute("aria-label", "Email");
+      f.appendChild(em);
+      var err = el("div", "pgba-nt-e");
+      f.appendChild(err);
+      var go = el("button", "pgba-nt-go", "Notify me");
+      go.type = "submit";
+      f.appendChild(go);
+      f.appendChild(el("div", "pgba-nt-s", "We'll only use your details to tell you when this product is back in stock."));
+      box.appendChild(f);
+      list.scrollTop = list.scrollHeight;
+      setTimeout(function () { try { ph.focus(); } catch (e) {} }, 50);
+
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var p = ph.value.replace(/[\s-]/g, "").replace(/^(\+?91|0)(?=\d{10}$)/, "");
+        var m = em.value.trim();
+        if (!p && !m) { err.textContent = "Please add your mobile number or email."; return; }
+        if (p && !/^[6-9]\d{9}$/.test(p)) { err.textContent = "Please enter a valid 10-digit mobile number."; return; }
+        if (m && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m)) { err.textContent = "Please enter a valid email address."; return; }
+        err.textContent = "";
+        go.disabled = true;
+        go.textContent = "Saving...";
+        fetch(API.replace(/\/$/, "") + "/notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sid: SID, handle: n.handle, phone: p, email: m, page: location.pathname })
         })
-        .catch(function (e2) {
-          b.disabled = false;
-          b.textContent = "Notify me";
-          err.textContent = (e2 && e2.message) || "Couldn't save that. Please try again.";
-        });
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error((res.d && res.d.error) || "");
+            f.remove();
+            var ok = el("div", "pgba-nt-ok");
+            ok.appendChild(el("div", "pgba-nt-tick", "✓"));
+            var t = el("div");
+            t.appendChild(el("b", null, "You're on the list!"));
+            t.appendChild(document.createTextNode("We'll let you know" + (p ? " on +91 " + p : "") + (p && m ? " and" : "") + (m ? " at " + m : "") + " when it's back."));
+            ok.appendChild(t);
+            box.appendChild(ok);
+            list.scrollTop = list.scrollHeight;
+          })
+          .catch(function (e2) {
+            go.disabled = false;
+            go.textContent = "Notify me";
+            err.textContent = (e2 && e2.message) || "Couldn't save that. Please try again.";
+          });
+      });
     });
     list.appendChild(box);
     list.scrollTop = list.scrollHeight;
