@@ -449,6 +449,8 @@
             t.appendChild(document.createTextNode("We'll let you know" + (p ? " on +91 " + p : "") + (p && m ? " and" : "") + (m ? " at " + m : "") + " when it's back."));
             ok.appendChild(t);
             box.appendChild(ok);
+            // Keep the shopper going: options to tap next.
+            chips(["Show similar options", "Offers & coupons", "Shaadi packs up to ₹999"]);
             list.scrollTop = list.scrollHeight;
           })
           .catch(function (e2) {
