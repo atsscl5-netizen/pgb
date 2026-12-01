@@ -340,6 +340,73 @@
       });
   }
 
+  // "Notify me when it's back": shown when Pari says a product is sold out. Saves a phone or email;
+  // the team sees the list on the dashboard and contacts the shopper when stock arrives.
+  var notifyCss = false;
+  function notifyBox(n) {
+    if (!notifyCss) {
+      notifyCss = true;
+      var st = document.createElement("style");
+      st.textContent = ".pgba-notify{margin:4px 0 10px;padding:12px;border:1px solid #d7e5e3;border-radius:14px;background:#f4f9f8}" +
+        ".pgba-notify-h{font-weight:600;font-size:13.5px;color:#0c544e;margin-bottom:2px}" +
+        ".pgba-notify-p{font-size:12.5px;color:#444;margin-bottom:8px}" +
+        ".pgba-notify form{display:flex;gap:6px}" +
+        ".pgba-notify input{flex:1;min-width:0;padding:9px 10px;border:1px solid #c9d6d4;border-radius:10px;font-size:14px;background:#fff}" +
+        ".pgba-notify button{padding:9px 12px;border:0;border-radius:10px;background:#0c544e;color:#fff;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}" +
+        ".pgba-notify button:disabled{opacity:.6}" +
+        ".pgba-notify-s{font-size:11px;color:#777;margin-top:6px}" +
+        ".pgba-notify-e{font-size:12px;color:#b23a3a;margin-top:6px}" +
+        ".pgba-notify-ok{font-size:13px;color:#0c544e;font-weight:600}";
+      document.head.appendChild(st);
+    }
+    var box = el("div", "pgba-notify");
+    box.appendChild(el("div", "pgba-notify-h", "🔔 Get notified when it's back"));
+    box.appendChild(el("div", "pgba-notify-p", n.title));
+    var f = el("form");
+    var inp = el("input");
+    inp.type = "text";
+    inp.inputMode = "email";
+    inp.autocomplete = "on";
+    inp.maxLength = 80;
+    inp.placeholder = "WhatsApp number or email";
+    inp.setAttribute("aria-label", "Your WhatsApp number or email");
+    var b = el("button", null, "Notify me");
+    b.type = "submit";
+    f.appendChild(inp);
+    f.appendChild(b);
+    box.appendChild(f);
+    var err = el("div", "pgba-notify-e");
+    box.appendChild(err);
+    box.appendChild(el("div", "pgba-notify-s", "We'll only use this to tell you when this product is back in stock."));
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = inp.value.trim();
+      var ok = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v) || /^(\+?91|0)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, ""));
+      if (!ok) { err.textContent = "Please enter a valid 10-digit mobile number or email."; return; }
+      err.textContent = "";
+      b.disabled = true;
+      b.textContent = "Saving...";
+      fetch(API.replace(/\/$/, "") + "/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sid: SID, handle: n.handle, contact: v, page: location.pathname })
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error((res.d && res.d.error) || "");
+          box.innerHTML = "";
+          box.appendChild(el("div", "pgba-notify-ok", "✓ Done! We'll let you know when " + n.title + " is back."));
+        })
+        .catch(function (e2) {
+          b.disabled = false;
+          b.textContent = "Notify me";
+          err.textContent = (e2 && e2.message) || "Couldn't save that. Please try again.";
+        });
+    });
+    list.appendChild(box);
+    list.scrollTop = list.scrollHeight;
+  }
+
   function typingDots() {
     var t = el("div", "pgba-msg pgba-bot pgba-typing");
     t.setAttribute("aria-label", NAME + " is typing");
@@ -373,7 +440,8 @@
         links(d.links);
         var noProducts = !(d.products && d.products.length);
         var answered = SELF_Q.test(text) && d.links && d.links.length && !HUMAN_A.test(d.reply || "");
-        if (noProducts && !answered && (HUMAN_Q.test(text) || HUMAN_A.test(d.reply || ""))) waButton(text);
+        if (!d.notify && noProducts && !answered && (HUMAN_Q.test(text) || HUMAN_A.test(d.reply || ""))) waButton(text);
+        if (d.notify) notifyBox(d.notify);
         cards(d.products);
         chips(d.suggestions);
         var memo = d.reply || "";
