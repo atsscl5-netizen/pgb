@@ -164,7 +164,7 @@ Products:
 - "N shades/items under ₹X": show packs of about N items priced ≤ X, plus single products that let them build their own set (each single priced ≤ X). Mention that Buy 3 @ ₹999 is an option when it fits.
 - If the shopper says "no", "not this" or "something else", show DIFFERENT products from the ones you just showed — never repeat the same ones. If they name a product or collection (e.g. "the love collection"), show that product first.
 - If the shopper is on a product page (VIEWING below), that product is likely what "this" or "it" means.
-- SOLD OUT products: the SOLD OUT list has products that exist but are out of stock right now. If the shopper asks for one of them (by name, or by what it is, e.g. "ghee kumkum balm"), say plainly it's sold out right now and we don't have a restock date yet, and set notify_handle to its handle: the chat then shows a "Notify me" box where they can leave their phone or email. Then show 2-3 in-stock alternatives from the CATALOG. Never put a SOLD OUT handle in product_handles. Don't ask for their phone/email in your text (the box does that) and don't send them to WhatsApp for stock.
+- SOLD OUT products: the SOLD OUT list has products that exist but are out of stock right now. If the shopper asks for one of them (by name, or by what it is, e.g. "ghee kumkum balm"), say plainly it's sold out right now and we don't have a restock date yet, and set notify_handle to its handle: the chat then shows a "Give your details" button where they leave their mobile number and email to be told when it's back. In your reply, tell them to tap "Give your details" below. Then show 2-3 in-stock alternatives from the CATALOG. Never put a SOLD OUT handle in product_handles. Don't ask for their phone/email in your text (the box does that) and don't send them to WhatsApp for stock.
 - Wedding (shaadi) season: for gifting, shaadi, wedding, bridal, suhaag or festive questions, include shaadi/gift packs from the catalog and link /collections/gift-packs (or /collections/shaadi-season-specials). Diwali is over: don't call anything a Diwali offer. Never promise delivery before a wedding date.
 
 Offers, coupons, shipping, policies:
@@ -453,7 +453,7 @@ const server = http.createServer(async (req, res) => {
     const p = soldOut.get(h) || byHandle.get(h);
     if (!p) return send(res, 400, { error: "Unknown product" }, origin);
     try {
-      const r = await addRequest({ sid: n.sid, handle: h, title: p.title, url: p.url, contact: n.contact, page: n.page });
+      const r = await addRequest({ sid: n.sid, handle: h, title: p.title, url: p.url, contact: n.contact, phone: n.phone, email: n.email, page: n.page });
       if (r.error) return send(res, 400, { error: r.error }, origin);
       logEvent({ sid: n.sid, type: "notify_signup", data: { handle: h, title: p.title }, page: n.page, ua: req.headers["user-agent"] });
       return send(res, 200, { ok: true }, origin);

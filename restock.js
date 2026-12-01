@@ -28,20 +28,31 @@ export function parseContact(raw) {
   return null;
 }
 
-export async function addRequest({ sid, handle, title, url, contact, page }) {
+export async function addRequest({ sid, handle, title, url, contact, phone, email, page }) {
   const pool = db(); if (!pool) return { error: "Not available right now." };
-  const c = parseContact(contact);
-  if (!c) return { error: "Please enter a valid 10-digit mobile number or email." };
-  // Same person + same product (not yet contacted) → keep just one.
+  // New form sends phone + email separately; older box sent one "contact" field.
+  let ph = null, em = null;
+  if (phone || email) {
+    if (phone) { const c = parseContact(phone); if (!c || !c.phone) return { error: "Please enter a valid 10-digit mobile number." }; ph = c.phone; }
+    if (email) { const c = parseContact(email); if (!c || !c.email) return { error: "Please enter a valid email address." }; em = c.email; }
+  } else {
+    const c = parseContact(contact);
+    if (!c) return { error: "Please enter your mobile number or email." };
+    ph = c.phone || null; em = c.email || null;
+  }
+  if (!ph && !em) return { error: "Please enter your mobile number or email." };
+  // Same person + same product (not yet contacted) → keep just one, filling in anything new.
   const dup = await pool.query(
-    `select 1 from pari.restock_requests where handle=$1 and contacted_at is null and (phone=$2 or email=$3) limit 1`,
-    [handle, c.phone || null, c.email || null]);
-  if (!dup.rowCount) {
+    `select id from pari.restock_requests where handle=$1 and contacted_at is null and (phone=$2 or email=$3) limit 1`,
+    [handle, ph, em]);
+  if (dup.rowCount) {
+    await pool.query(`update pari.restock_requests set phone=coalesce($2, phone), email=coalesce($3, email) where id=$1`, [dup.rows[0].id, ph, em]);
+  } else {
     await pool.query(
       `insert into pari.restock_requests (sid, handle, title, url, phone, email, page) values ($1,$2,$3,$4,$5,$6,$7)`,
-      [String(sid || "").slice(0, 64), handle, title, url, c.phone || null, c.email || null, String(page || "").slice(0, 300)]);
+      [String(sid || "").slice(0, 64), handle, title, url, ph, em, String(page || "").slice(0, 300)]);
   }
-  return { ok: true, phone: c.phone || null, email: c.email || null };
+  return { ok: true, phone: ph, email: em };
 }
 
 export async function restockList() {
