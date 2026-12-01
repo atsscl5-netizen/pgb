@@ -118,7 +118,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
   </div>
   <nav class="tabs" id="tabs">
     <button data-t="overview" class="on">Overview</button><button data-t="orders">Orders</button><button data-t="chats">Conversations</button>
-    <button data-t="learning">Self-learning</button><button data-t="insights">Customer insights</button><button data-t="email">Daily email</button>
+    <button data-t="learning">Self-learning</button><button data-t="insights">Customer insights</button><button data-t="restock">Back in stock</button><button data-t="email">Daily email</button>
   </nav>
 </div></div>
 <main>
@@ -174,6 +174,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
     <div class="card"><h2>Pages where chats start</h2><p class="sub">Where shoppers open the chat</p><div class="rows" id="pages"></div></div>
     <div class="card"><h2>Links tapped in chat</h2><p class="sub">Promo bar, deal tabs, shortcuts &amp; links</p><div class="rows rose" id="links"></div></div>
   </div>
+</section>
+<!-- BACK IN STOCK -->
+<section class="panel" id="p-restock">
+  <div class="kpis" id="rkpis"></div>
+  <div class="card"><div class="head"><div><h2>"Notify me" requests</h2><p class="sub">Shoppers who asked ${name} for a sold-out product and left their WhatsApp number or email · product-wise · nothing is sent automatically</p></div>
+    <div class="filters" id="rf" style="margin:0"><button data-f="open" class="on">To contact</button><button data-f="done">Contacted</button><button data-f="all">All</button></div></div>
+    <div id="rlist"><div class="empty">Loading…</div></div></div>
 </section>
 <!-- EMAIL -->
 <section class="panel" id="p-email">
@@ -362,11 +369,43 @@ $('sumBtn').onclick=function(){var s=$('summary');s.className='summary empty';s.
 document.querySelectorAll('#range button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#range button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');DAYS=+b.dataset.d;SEL=null;load();};});
 document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('on',x===b);});
   document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.id==='p-'+b.dataset.t);});
-  if(b.dataset.t==='overview'&&LAST)chart(LAST.daily);};});
+  if(b.dataset.t==='overview'&&LAST)chart(LAST.daily);if(b.dataset.t==='restock')loadRestock();};});
 $('q').oninput=renderList;
 document.querySelectorAll('#of button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#of button').forEach(function(x){x.classList.toggle('on',x===b);});OF=b.dataset.f;if(LAST)ordersTab(LAST);};});
 $('cmore').onclick=moreConvos;
+var RQ=[], RF='open';
+function waNum(p){return '91'+String(p||'');}
+function loadRestock(){fetch(api('restock')).then(function(r){return r.json();}).then(function(d){RQ=d.requests||[];renderRestock();}).catch(function(){$('rlist').innerHTML='<div class="empty">Could not load requests.</div>';});}
+function renderRestock(){
+  var open=RQ.filter(function(r){return !r.contacted_at;});
+  var prods={};RQ.forEach(function(r){prods[r.handle]=1;});
+  var back=open.filter(function(r){return r.in_stock;}).length;
+  $('rkpis').innerHTML=[['','Requests to contact',num(open.length),'people waiting for a product'],['rose','Back in stock now',num(back),'of them can be contacted today'],['gold','Products asked',num(Object.keys(prods).length),'different sold-out products'],['','Contacted',num(RQ.length-open.length),'marked done']]
+    .map(function(x){return '<div class="kpi '+x[0]+'"><div class="l">'+x[1]+'</div><div class="v">'+x[2]+'</div><div class="s">'+x[3]+'</div></div>';}).join('');
+  var rows=RQ.filter(function(r){return RF==='all'||(RF==='open'?!r.contacted_at:!!r.contacted_at);});
+  if(!rows.length){$('rlist').innerHTML='<div class="empty">'+(RF==='open'?'No one waiting right now.':'Nothing here yet.')+'</div>';return;}
+  var groups={},order=[];
+  rows.forEach(function(r){if(!groups[r.handle]){groups[r.handle]=[];order.push(r.handle);}groups[r.handle].push(r);});
+  order.sort(function(a,b){var A=groups[a][0],B=groups[b][0];return (B.in_stock-A.in_stock)||(groups[b].length-groups[a].length);});
+  $('rlist').innerHTML=order.map(function(h){var g=groups[h],p=g[0];
+    var chip=p.in_stock?'<span class="chip g">Back in stock</span>':'<span class="chip">Still sold out</span>';
+    var phones=g.filter(function(r){return r.phone;}).map(function(r){return r.phone;});
+    var emails=g.filter(function(r){return r.email;}).map(function(r){return r.email;});
+    var msg='Hi! Good news from Parul Garg Beauty: '+(p.title||'the product you asked for')+' is back in stock. Shop here: '+(p.url||'https://parulgargbeauty.com');
+    var head='<div class="head" style="margin-top:14px"><div><h2 style="font-size:16px">'+esc(p.title||h)+'</h2><p class="sub">'+g.length+' request'+(g.length>1?'s':'')+' · <a href="'+esc(p.url||'#')+'" target="_blank" rel="noopener">view product</a></p></div>'+chip+'</div>';
+    var tools='<div class="btns" style="margin:6px 0 4px">'+(phones.length?'<button class="btn line" data-copy="'+esc(phones.join(', '))+'">Copy '+phones.length+' number'+(phones.length>1?'s':'')+'</button>':'')+(emails.length?'<button class="btn line" data-copy="'+esc(emails.join(', '))+'">Copy '+emails.length+' email'+(emails.length>1?'s':'')+'</button>':'')+'<button class="btn line" data-copy="'+esc(msg)+'">Copy message</button></div>';
+    var tbl='<table><tr><th>Asked on</th><th>Contact</th><th></th><th></th></tr>'+g.map(function(r){
+      var c=r.phone?'<a href="https://wa.me/'+waNum(r.phone)+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">+91 '+esc(r.phone)+'</a> <span class="sub">WhatsApp</span>':'<a href="mailto:'+esc(r.email)+'?subject='+encodeURIComponent((p.title||'Your product')+' is back in stock')+'&body='+encodeURIComponent(msg)+'">'+esc(r.email)+'</a>';
+      var st=r.contacted_at?'<span class="sub">Contacted '+when(r.contacted_at)+'</span>':'';
+      var b=r.contacted_at?'<button class="btn line" data-undo="'+r.id+'">Undo</button>':'<button class="btn" data-done="'+r.id+'">Mark contacted</button>';
+      return '<tr><td>'+when(r.created_at)+'</td><td>'+c+'</td><td>'+st+'</td><td style="text-align:right">'+b+'</td></tr>';}).join('')+'</table>';
+    return head+tools+tbl;}).join('');
+  $('rlist').querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){var t=b.getAttribute('data-copy');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){var o=b.textContent;b.textContent='Copied';setTimeout(function(){b.textContent=o;},1200);}).catch(function(){prompt('Copy this:',t);});};});
+  $('rlist').querySelectorAll('[data-done],[data-undo]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-done')||b.getAttribute('data-undo');b.disabled=true;
+    fetch(api('restock/contacted?id='+id+(b.getAttribute('data-undo')?'&undo=1':'')),{method:'POST'}).then(function(){loadRestock();});};});
+}
+document.querySelectorAll('#rf button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#rf button').forEach(function(x){x.classList.toggle('on',x===b);});RF=b.dataset.f;renderRestock();};});
 var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){if(LAST)chart(LAST.daily);},150);});
-load(); loadLearning(); loadMail();
+load(); loadLearning(); loadMail(); loadRestock();
 </script></body></html>`;
 }

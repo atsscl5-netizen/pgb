@@ -13,6 +13,7 @@ import { initTracking, logChat, logEvent, dashboardData, convosPage, questionsFo
 import { dashboardHtml } from "./dashboard.js";
 import { initLearning, lessonsText, learningData, setLesson, runLearning, maybeRunNightly } from "./learning.js";
 import { initReport, buildReport, sendReport, maybeSendDaily, emailSettings, emailStatus } from "./report.js";
+import { initRestock, addRequest, restockList, markContacted } from "./restock.js";
 import { readFileSync } from "node:fs";
 
 // ---------- Settings (set these as environment variables on Render) ----------
@@ -44,6 +45,9 @@ const KNOWN_PATHS = new Set((KNOWLEDGE.match(/\/(?:collections|pages|policies|ac
 // ---------- Catalog ----------
 let catalog = []; // [{handle,title,type,price,compare_at,available,variant_id,image,url,shade,tags,desc}]
 let byHandle = new Map();
+// Products that exist but are sold out right now — Pari offers "Notify me when it's back" for these.
+let soldOut = new Map();
+let soldOutText = "";
 let catalogText = "";
 let catalogLoadedAt = 0;
 
@@ -118,6 +122,11 @@ async function loadCatalog() {
       image: p.image && p.image.startsWith("//") ? `https:${p.image}` : p.image }));
   catalog = clean;
   byHandle = new Map(clean.map((p) => [p.handle, p]));
+  const gone = items.filter((p) => p && p.handle && !p.available && Number(p.price) > 0)
+    .map((p) => ({ handle: p.handle, title: decodeEntities(p.title), price: Number(p.price), url: p.url || `${STORE_URL}/products/${p.handle}`,
+      image: p.image && String(p.image).startsWith("//") ? `https:${p.image}` : p.image }));
+  soldOut = new Map(gone.map((p) => [p.handle, p]));
+  soldOutText = gone.map((p) => `${p.handle} | ${p.title} | ₹${p.price}`).join("\n");
   catalogText = clean.map((p) => {
     const mrp = p.compare_at && Number(p.compare_at) > Number(p.price) ? ` (MRP ₹${p.compare_at})` : "";
     const shade = p.shade ? ` | shade: ${p.shade}` : "";
@@ -155,6 +164,7 @@ Products:
 - "N shades/items under ₹X": show packs of about N items priced ≤ X, plus single products that let them build their own set (each single priced ≤ X). Mention that Buy 3 @ ₹999 is an option when it fits.
 - If the shopper says "no", "not this" or "something else", show DIFFERENT products from the ones you just showed — never repeat the same ones. If they name a product or collection (e.g. "the love collection"), show that product first.
 - If the shopper is on a product page (VIEWING below), that product is likely what "this" or "it" means.
+- SOLD OUT products: the SOLD OUT list has products that exist but are out of stock right now. If the shopper asks for one of them (by name, or by what it is, e.g. "ghee kumkum balm"), say plainly it's sold out right now and we don't have a restock date yet, and set notify_handle to its handle: the chat then shows a "Notify me" box where they can leave their phone or email. Then show 2-3 in-stock alternatives from the CATALOG. Never put a SOLD OUT handle in product_handles. Don't ask for their phone/email in your text (the box does that) and don't send them to WhatsApp for stock.
 - Wedding (shaadi) season: for gifting, shaadi, wedding, bridal, suhaag or festive questions, include shaadi/gift packs from the catalog and link /collections/gift-packs (or /collections/shaadi-season-specials). Diwali is over: don't call anything a Diwali offer. Never promise delivery before a wedding date.
 
 Offers, coupons, shipping, policies:
@@ -189,6 +199,10 @@ const RESPOND_TOOL = {
         type: "array", items: { type: "string" }, maxItems: 3,
         description: "Short follow-up options, e.g. 'Show nude shades', 'Under ₹500'.",
       },
+      notify_handle: {
+        type: "string",
+        description: "Only when the shopper wants a product from the SOLD OUT list: its exact handle, so the chat shows a 'Notify me when it's back' box. Otherwise leave out.",
+      },
       links: {
         type: "array", maxItems: 3,
         description: "Up to 3 store links with paths copied exactly from STORE KNOWLEDGE, e.g. {title:'Shaadi Packs', url:'/collections/gift-packs'}.",
@@ -211,6 +225,7 @@ async function askClaude(messages, detailsText, contextText) {
     // Lessons Pari learned from reviewing past chats (approved on the dashboard). Changes at most once a day.
     ...(lessons ? [{ type: "text", text: `LEARNED TIPS (from reviewing past chats — follow them unless they conflict with the rules above; never invent offers, prices or products):\n${lessons}` }] : []),
     // The catalog is the big, repeated part — cached (with everything above it) so each chat costs less.
+    { type: "text", text: `SOLD OUT right now (exist, but can't be bought — offer "Notify me" via notify_handle; never in product_handles):\n${soldOutText || "(none)"}` },
     { type: "text", text: `CATALOG (handle | title | type | price | shade | tags | description):\n${catalogText}`,
       cache_control: { type: "ephemeral" } },
   ];
@@ -327,6 +342,8 @@ function shopperContext(messages, page) {
   const m = String(page || "").match(/\/products\/([\w-]+)/);
   const p = m && byHandle.get(m[1]);
   if (p) lines.push(`VIEWING: the shopper is on the product page of ${p.handle} | ${p.title} | ₹${p.price}`);
+  const gone = m && !p && soldOut.get(m[1]);
+  if (gone) lines.push(`VIEWING: the shopper is on the product page of ${gone.handle} | ${gone.title} — this product is SOLD OUT right now (offer notify_handle if they want it).`);
   const budget = findBudget(messages);
   if (budget) lines.push(`BUDGET: ₹${budget} per product — only pick products priced ₹${budget} or less (anything above is hidden from the shopper).`);
   return lines.length ? "SHOPPER CONTEXT:\n" + lines.join("\n") : "";
@@ -390,7 +407,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, null, origin);
   if (req.method === "GET" && path === "/health") {
     return send(res, 200, { ok: true, products: catalog.length, source: catalogSource, model: MODEL, mock: MOCK,
-      knowledge: KNOWLEDGE.length > 0, store_links: KNOWN_PATHS.size, products_with_details: catalog.filter((p) => p.details).length,
+      knowledge: KNOWLEDGE.length > 0, store_links: KNOWN_PATHS.size, products_with_details: catalog.filter((p) => p.details).length, sold_out: soldOut.size,
       catalog_age_min: catalogLoadedAt ? Math.round((Date.now() - catalogLoadedAt) / 60000) : null }, origin);
   }
   // ---- Deal tabs in the chat ("50% OFF", "60% OFF"): in-stock products picked from live prices ----
@@ -424,6 +441,28 @@ const server = http.createServer(async (req, res) => {
     return send(res, 204, null, origin);
   }
 
+  // ---- "Notify me when it's back": shopper leaves a phone/email for a sold-out product ----
+  if (req.method === "POST" && path === "/notify") {
+    if (origin && !ALLOWED_ORIGINS.includes(origin)) return send(res, 403, { error: "Origin not allowed" }, origin);
+    const nip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    if (rateLimited(nip)) return send(res, 429, { error: "Too many requests. Please wait a few minutes." }, origin);
+    let nb = "";
+    for await (const chunk of req) { nb += chunk; if (nb.length > 2000) return send(res, 413, { error: "Too long" }, origin); }
+    let n; try { n = JSON.parse(nb); } catch { return send(res, 400, { error: "Bad JSON" }, origin); }
+    const h = String(n.handle || "").trim();
+    const p = soldOut.get(h) || byHandle.get(h);
+    if (!p) return send(res, 400, { error: "Unknown product" }, origin);
+    try {
+      const r = await addRequest({ sid: n.sid, handle: h, title: p.title, url: p.url, contact: n.contact, page: n.page });
+      if (r.error) return send(res, 400, { error: r.error }, origin);
+      logEvent({ sid: n.sid, type: "notify_signup", data: { handle: h, title: p.title }, page: n.page, ua: req.headers["user-agent"] });
+      return send(res, 200, { ok: true }, origin);
+    } catch (e) {
+      console.error("[notify]", e.message);
+      return send(res, 500, { error: "Couldn't save that. Please try again." }, origin);
+    }
+  }
+
   if (req.method !== "POST" || path !== "/chat") return send(res, 404, { error: "Not found" }, origin);
   if (origin && !ALLOWED_ORIGINS.includes(origin)) return send(res, 403, { error: "Origin not allowed" }, origin);
 
@@ -451,9 +490,12 @@ const server = http.createServer(async (req, res) => {
       .map(({ handle, title, price, compare_at, variant_id, image, url, shade }) =>
         ({ handle, title, price, compare_at, variant_id, image, url, shade }));
     const reply = String(out.reply || "").slice(0, 800);
+    const gone = out.notify_handle && soldOut.get(String(out.notify_handle).trim());
+    const notify = gone ? { handle: gone.handle, title: gone.title, image: gone.image, price: gone.price } : null;
     send(res, 200, {
       reply,
       products,
+      notify,
       suggestions: (out.suggestions || []).slice(0, 3).map((s) => String(s).slice(0, 40)),
       links: cleanLinks(out.links),
     }, origin);
@@ -508,6 +550,17 @@ async function handleDashboard(req, res, path) {
     if (req.method === "POST" && path === "/dashboard/report/send") {
       return json(200, await sendReport(new URL(req.url, "http://x").searchParams.get("day") || "", askTool, ASSISTANT_NAME));
     }
+    // ---- Back-in-stock requests (product-wise list for the team) ----
+    if (req.method === "GET" && path === "/dashboard/restock") {
+      await ensureCatalog().catch(() => {});
+      const rows = await restockList();
+      return json(200, { requests: rows.map((r) => ({ ...r, in_stock: byHandle.has(r.handle), now_sold_out: soldOut.has(r.handle) })) });
+    }
+    if (req.method === "POST" && path === "/dashboard/restock/contacted") {
+      const sp = new URL(req.url, "http://x").searchParams;
+      const ok = await markContacted(sp.get("id"), sp.get("undo") === "1");
+      return json(ok ? 200 : 400, ok ? { ok: true } : { error: "Bad request" });
+    }
     if (req.method === "POST" && path === "/dashboard/lessons") {
       const sp = new URL(req.url, "http://x").searchParams;
       const ok = await setLesson(sp.get("id"), sp.get("action"));
@@ -552,7 +605,7 @@ server.listen(PORT, () => {
   console.log(`PGB Advisor backend on :${PORT} (model ${MODEL}${MOCK ? ", MOCK mode" : ""})`);
   if (!API_KEY && !MOCK) console.warn("WARNING: ANTHROPIC_API_KEY is not set");
   ensureCatalog().catch((e) => console.error("[catalog] first load failed:", e.message));
-  initTracking().then(initLearning).then(initReport).catch((e) => console.error("[track] init failed:", e.message));
+  initTracking().then(initLearning).then(initReport).then(initRestock).catch((e) => console.error("[track] init failed:", e.message));
   // Morning email to the team with yesterday's customer questions (see report.js).
   setInterval(() => { maybeSendDaily(askTool, ASSISTANT_NAME).catch(() => {}); }, 10 * 60 * 1000).unref();
   // Nightly self-review (see learning.js). Checks every 10 minutes; runs once a day after LEARN_TIME_IST.
