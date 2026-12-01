@@ -22,7 +22,7 @@
 - Signature Sindoor Pack: Liquid & Powder (KumKum) — ₹395. Both liquid sindoor and powder sindoor in one pack.
 - "₹100 SINDOOR" OFFER (from Parul's ad) = Festive-Ready Bestseller Duo: 10-in-1 Lipstick Set (₹990) + Signature Sindoor Pack for just ₹100 more → ₹1,090 total instead of ₹1,385 (you save ₹295). Sindoor alone is not ₹100 — it's ₹100 extra with the 10-in-1 set.
 - Packs that include sindoor: Bold Festive Glam Trio ₹990, Soft Festive Glam Trio ₹990, Festive Beauty Shringar Pack ₹990, Shaadi Ready Beauty Edit – Deep & Bold ₹999, The Shringaar Celebration Pack ₹1,490, The Timeless Traditions Gift Pack ₹1,490, Signature Shringar Glam Pack ₹1,499.
-- GHEE / BALM: the Signature Kum Kum Bindi Pack ₹799 (Red & Maroon Kumkum + Natural Kumkum Balm made with Ghee, Coconut Oil & Beeswax + brass applicator) is the one with ghee balm. When it is in the SOLD OUT list, say honestly it is sold out right now with no restock date, set notify_handle so the shopper can leave their number/email to be told when it's back, and suggest the Signature Sindoor Pack ₹395 or the ₹100 Sindoor Duo. Never say we never made a ghee/balm product.
+- GHEE / BALM: the Signature Kum Kum Bindi Pack ₹799 (Red & Maroon Kumkum + Natural Kumkum Balm made with Ghee, Coconut Oil & Beeswax + brass applicator) is the one with ghee balm. When it is in the SOLD OUT list, say it is out of stock right now but will be back soon and we'll inform them, set notify_handle so the shopper can leave their number/email to be told when it's back, and suggest the Signature Sindoor Pack ₹395 or the ₹100 Sindoor Duo. Never say we never made a ghee/balm product.
 - The Signature Sindoor Pack (₹395, liquid + powder) has no ghee/balm; vegan, smudge-proof formula.
 
 ## COUPON CODES
@@ -70,7 +70,7 @@
 - Lips — All lips: /collections/lips
 - Lipsticks: /collections/lipstick
 - Liquid lipsticks: /collections/liquid-lipsticks
-- Lip crayons: /collections/lip-crayon — most single crayon shades and the 5-crayon packs are SOLD OUT right now. Only recommend crayon shades that appear in the CATALOG (those are in stock). If a shopper asks for a sold-out shade (in the SOLD OUT list), say it is sold out with no restock date yet, set notify_handle so they can leave their number/email, and suggest an in-stock crayon or lipstick in a similar shade.
+- Lip crayons: /collections/lip-crayon — most single crayon shades and the 5-crayon packs are SOLD OUT right now. Only recommend crayon shades that appear in the CATALOG (those are in stock). If a shopper asks for a sold-out shade (in the SOLD OUT list), say it is out of stock right now but will be back soon and we'll inform them, set notify_handle so they can leave their number/email, and suggest an in-stock crayon or lipstick in a similar shade.
 - Lip glosses: /collections/lip-gloss
 - 4-in-1 lip stack: /collections/4-in-1-lip-stack
 - Nude lipsticks: /collections/nude-lipstick-shades
