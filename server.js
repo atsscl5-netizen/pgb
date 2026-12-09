@@ -9,7 +9,7 @@
 
 import http from "node:http";
 import crypto from "node:crypto";
-import { initTracking, logChat, logEvent, dashboardData, convosPage, questionsForSummary, exportCsv, trackingEnabled, checkOrders } from "./tracking.js";
+import { initTracking, logChat, logEvent, dashboardData, convosPage, questionsForSummary, exportCsv, trackingEnabled, checkOrders, db } from "./tracking.js";
 import { dashboardHtml } from "./dashboard.js";
 import { initLearning, lessonsText, learningData, setLesson, runLearning, maybeRunNightly } from "./learning.js";
 import { initReport, buildReport, sendReport, maybeSendDaily, emailSettings, emailStatus } from "./report.js";
@@ -112,9 +112,19 @@ async function loadCatalog() {
       catalogSource = "advisor-feed";
     } catch (e) {
       console.warn("[catalog] advisor-feed unavailable, using /products.json:", e.message.slice(0, 120));
-      items = await loadFromProductsJson();
-      catalogSource = "products.json";
+      try {
+        items = await loadFromProductsJson();
+        catalogSource = "products.json";
+      } catch (e2) {
+        // Shopify can rate-limit us (HTTP 429), e.g. right after a deploy. Fall back to the last good copy.
+        const cached = await readCatalogCache();
+        if (!cached) throw e2;
+        items = cached;
+        catalogSource = "saved copy";
+        console.warn("[catalog] Shopify unavailable (" + e2.message.slice(0, 60) + "), using the saved copy");
+      }
     }
+    if (catalogSource !== "saved copy") saveCatalogCache(items);
   }
   // Keep only real, sellable products (drops free gifts / thank-you cards etc.)
   const clean = items.filter((p) => p && p.handle && p.available && Number(p.price) > 0)
@@ -138,12 +148,35 @@ async function loadCatalog() {
   console.log(`[catalog] loaded ${clean.length} products (from ${items.length} rows)`);
 }
 
+// Last good catalog is saved in Postgres so a restart never leaves Pari without products.
+async function saveCatalogCache(items) {
+  const pool = db(); if (!pool || !items.length) return;
+  try {
+    await pool.query(`create table if not exists pari.catalog_cache (id int primary key, saved_at timestamptz not null default now(), items jsonb not null)`);
+    await pool.query(`insert into pari.catalog_cache (id, items) values (1, $1) on conflict (id) do update set items = excluded.items, saved_at = now()`, [JSON.stringify(items)]);
+  } catch (e) { console.warn("[catalog] couldn't save copy:", e.message); }
+}
+async function readCatalogCache() {
+  const pool = db(); if (!pool) return null;
+  try {
+    const r = await pool.query(`select items from pari.catalog_cache where id = 1`);
+    return r.rowCount ? r.rows[0].items : null;
+  } catch { return null; }
+}
+
+// One refresh at a time, and after a failure wait a bit before asking Shopify again (so we never hammer it).
+let catalogLoading = null, catalogFailedAt = 0;
 async function ensureCatalog() {
   const stale = Date.now() - catalogLoadedAt > REFRESH_MIN * 60 * 1000;
-  if (!catalog.length || stale) {
-    try { await loadCatalog(); }
-    catch (e) { console.error("[catalog] refresh failed:", e.message); if (!catalog.length) throw e; }
+  if (catalog.length && !stale) return;
+  if (catalog.length && Date.now() - catalogFailedAt < 2 * 60 * 1000) return; // keep using what we have
+  if (!catalog.length && !catalogLoading && Date.now() - catalogFailedAt < 20 * 1000) throw new Error("catalog cooling down");
+  if (!catalogLoading) {
+    catalogLoading = loadCatalog()
+      .catch((e) => { catalogFailedAt = Date.now(); console.error("[catalog] refresh failed:", e.message); if (!catalog.length) throw e; })
+      .finally(() => { catalogLoading = null; });
   }
+  await catalogLoading;
 }
 
 // ---------- Prompt ----------
