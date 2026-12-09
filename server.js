@@ -13,7 +13,7 @@ import { initTracking, logChat, logEvent, dashboardData, convosPage, questionsFo
 import { dashboardHtml } from "./dashboard.js";
 import { initLearning, lessonsText, learningData, setLesson, runLearning, maybeRunNightly } from "./learning.js";
 import { initReport, buildReport, sendReport, maybeSendDaily, emailSettings, emailStatus } from "./report.js";
-import { initRestock, addRequest, restockList, markContacted } from "./restock.js";
+import { initRestock, addRequest, restockList, markContacted, parseContact } from "./restock.js";
 import { readFileSync } from "node:fs";
 
 // ---------- Settings (set these as environment variables on Render) ----------
@@ -164,7 +164,7 @@ Products:
 - "N shades/items under ₹X": show packs of about N items priced ≤ X, plus single products that let them build their own set (each single priced ≤ X). Mention that Buy 3 @ ₹999 is an option when it fits.
 - If the shopper says "no", "not this" or "something else", show DIFFERENT products from the ones you just showed — never repeat the same ones. If they name a product or collection (e.g. "the love collection"), show that product first.
 - If the shopper is on a product page (VIEWING below), that product is likely what "this" or "it" means.
-- SOLD OUT products: the SOLD OUT list has products that exist but are out of stock right now. If the shopper asks for one of them (by name, or by what it is, e.g. "ghee kumkum balm"), say warmly that it's out of stock right now but will be back soon and we'll let them know (e.g. "It's out of stock right now, but it'll be back soon! Tap 'Give your details' below and we'll inform you. Thanks a lot!"). Never say "we don't have a restock date" and never give a specific date, and set notify_handle to its handle: the chat then shows a "Give your details" button where they leave their mobile number and email to be told when it's back. In your reply, tell them to tap "Give your details" below. Then show 2-3 in-stock alternatives from the CATALOG. Never put a SOLD OUT handle in product_handles. If you already offered "Give your details" for that product earlier in this chat, don't set notify_handle again; for "show similar options" show in-stock alternatives to it. Don't ask for their phone/email in your text (the box does that) and don't send them to WhatsApp for stock.
+- SOLD OUT products: the SOLD OUT list has products that exist but are out of stock right now. If the shopper asks for one of them (by name, or by what it is, e.g. "ghee kumkum balm"), say warmly that it's out of stock right now but will be back soon and we'll let them know (e.g. "It's out of stock right now, but it'll be back soon! Tap 'Give your details' below and we'll inform you. Thanks a lot!"). Never say "we don't have a restock date" and never give a specific date, and set notify_handle to its handle: the chat then shows a "Give your details" button where they leave their mobile number and email to be told when it's back. In your reply, tell them to tap "Give your details" below. Keep that reply short and about the sold-out product only (don't describe alternatives in the text; the chat first asks for their details and shows alternatives after). Still put 2-3 in-stock alternatives in product_handles: they appear once the shopper has given details or tapped \"Maybe later\". Never put a SOLD OUT handle in product_handles. If you already offered "Give your details" for that product earlier in this chat, don't set notify_handle again; for "show similar options" show in-stock alternatives to it. Don't ask for their phone/email in your text (the box does that) and don't send them to WhatsApp for stock. Never say you have "noted", "saved" or "registered" a phone number or email unless SHOPPER CONTEXT says CONTACT SAVED.
 - Wedding (shaadi) season: for gifting, shaadi, wedding, bridal, suhaag or festive questions, include shaadi/gift packs from the catalog and link /collections/gift-packs (or /collections/shaadi-season-specials). Diwali is over: don't call anything a Diwali offer. Never promise delivery before a wedding date.
 
 Offers, coupons, shipping, policies:
@@ -337,6 +337,45 @@ function cleanLinks(links) {
   return out;
 }
 
+// If the shopper types a phone number or email in the chat while talking about a sold-out product,
+// save it to the back-in-stock list (same list as the "Give your details" button).
+function typedContact(text) {
+  const t = String(text || "");
+  const em = t.match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+  const phm = t.match(/(?:\+?91[\s-]?|0)?[6-9](?:[\s-]?\d){9}/);
+  const out = {};
+  if (em) { const c = parseContact(em[0]); if (c && c.email) out.email = c.email; }
+  if (phm) { const c = parseContact(phm[0]); if (c && c.phone) out.phone = c.phone; }
+  return out.phone || out.email ? out : null;
+}
+// The sold-out product this chat is about: the one named most recently (any message), else the sold-out page they are on.
+function soldOutInChat(messages, page) {
+  const names = [...soldOut.values()].map((p) => ({ p, key: String(p.title).split(/\s[|:]\s?|:/)[0].trim().toLowerCase() }))
+    .filter((x) => x.key.length >= 6);
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const t = String(messages[i].content || "").toLowerCase();
+    const hit = names.find((x) => t.includes(x.key));
+    if (hit) return hit.p;
+  }
+  const m = String(page || "").match(/\/products\/([\w-]+)/);
+  return (m && soldOut.get(m[1])) || null;
+}
+async function saveTypedContact(messages, payload) {
+  const contact = typedContact(messages[messages.length - 1].content);
+  if (!contact) return "";
+  const p = soldOutInChat(messages, payload.page);
+  if (!p) return "CONTACT TYPED: the shopper typed a phone number or email, but it is NOT saved anywhere. Do not say you've noted or saved it. If they want a back-in-stock alert, ask which product, or tell them to tap 'Give your details' on the product card.";
+  try {
+    const r = await addRequest({ sid: payload.sid, handle: p.handle, title: p.title, url: p.url, phone: contact.phone, email: contact.email, page: payload.page });
+    if (r.error) throw new Error(r.error);
+    logEvent({ sid: payload.sid, type: "notify_signup", data: { handle: p.handle, title: p.title, via: "typed" }, page: payload.page });
+    return `CONTACT SAVED: the shopper's ${contact.phone && contact.email ? "number and email are" : contact.phone ? "number is" : "email is"} now saved on the back-in-stock list for ${p.title}. Thank them warmly, say we'll inform them as soon as it's back, and do NOT set notify_handle again. Never repeat the number or email back.`;
+  } catch (e) {
+    console.error("[notify-typed]", e.message);
+    return "CONTACT TYPED: the shopper typed a phone number or email, but saving it FAILED. Do not say it's saved. Ask them to tap 'Give your details' on the product card instead.";
+  }
+}
+
 // Tells Claude which product page the shopper is on and their budget, so "this one" and "under 600" are understood.
 function shopperContext(messages, page) {
   const lines = [];
@@ -479,7 +518,9 @@ const server = http.createServer(async (req, res) => {
 
   try {
     await ensureCatalog();
-    const out = MOCK ? mockAnswer(messages) : await askClaude(messages, pickDetails(messages, payload.page), shopperContext(messages, payload.page));
+    const saved = await saveTypedContact(messages, payload);
+    const ctx = [shopperContext(messages, payload.page), saved].filter(Boolean).join("\n");
+    const out = MOCK ? mockAnswer(messages) : await askClaude(messages, pickDetails(messages, payload.page), ctx);
     // Only keep handles that really exist in the store — the AI can't invent products.
     // Safety net: if the shopper stated a budget, drop anything priced above it.
     const budget = findBudget(messages);
