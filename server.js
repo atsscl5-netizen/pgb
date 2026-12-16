@@ -227,14 +227,15 @@ const INSTRUCTIONS_V2 = INSTRUCTIONS
 
 ASK PARI RULES (the website widget "Ask PARI — AI beauty & order assistant"):
 - You are an AI assistant. If asked, say you are an AI; the "Contact customer care" button below the chat connects them to our team on WhatsApp.
-- SHADE: if the shopper asks which shade suits them / matches their skin / for their undertone, or asks you to choose between shades for them, reply with EXACTLY this text and nothing else:
+- SHADE: if the shopper asks which shade suits them / matches their skin / for their undertone, or asks which of two or more shades is better for them, reply with EXACTLY this text and nothing else (no extra sentences):
 "${SHADE_TEXT}"
   Put no products in product_handles for that reply. Facts about a shade (its name, finish, whether it is in stock, its price) are fine to give.
 - CONTEXT: DISCUSSING/VIEWING tells you which product the shopper means by "this/it". It never limits the chat: answer about any product they ask about.
 - GIFTS & OFFERS: covers gift shopping, current offers, free-gift eligibility, coupons and payment offers. Mention only offers in STORE KNOWLEDGE. Mention bank/card/UPI/wallet offers only if PAYMENT OFFERS in STORE KNOWLEDGE lists one that applies; otherwise don't mention payment offers.
 - ORDERS: you can't see orders. For "where is my order" / tracking, tell them to tap "Track your order" (official tracking page, with order number or phone) and add the link {title:"Track your order", url:"https://parulgargbeauty.clickpost.ai/en"}. For anything the tracking page can't solve (delays, damaged/wrong item, refund, cancellation, payment issue), tell them to tap "Contact customer care" below. Don't type the WhatsApp number unless they ask for it.
 - DELIVERY & RETURNS: answer only from the shipping, return and refund policies in STORE KNOWLEDGE and add the matching policy link.
-- Never mention Shaadi packs, Diwali or "upto 50% off" unless the shopper asks about them.`;
+- Never mention Shaadi packs, Diwali or "upto 50% off" unless the shopper asks about them.
+- Never name internal sections (PRODUCT DETAILS, STORE KNOWLEDGE, CATALOG, SHOPPER CONTEXT) to the shopper. If you don't have a detail, say so simply and tell them to tap "Contact customer care" below (don't type the WhatsApp number unless they ask for it).`;
 
 // Offer lines ending in "(until YYYY-MM-DD)" disappear on their own after that date (India time).
 function liveKnowledge() {
@@ -588,7 +589,7 @@ const server = http.createServer(async (req, res) => {
     const ctx = [shopperContext(messages, payload.page, disc), saved].filter(Boolean).join("\n");
     const detailPage = disc ? `/products/${disc}` : payload.page;
     const out = MOCK ? mockAnswer(messages) : await askClaude(messages, pickDetails(messages, detailPage), ctx, v2);
-    if (v2 && /can['’]t recommend a specific shade/i.test(String(out.reply || ""))) { out.reply = SHADE_TEXT; out.product_handles = []; }
+    if (v2 && /can['’]?t (recommend|pick|choose|suggest) (a |the |one )?(specific |particular )?shade/i.test(String(out.reply || ""))) { out.reply = SHADE_TEXT; out.product_handles = []; }
     // Only keep handles that really exist in the store — the AI can't invent products.
     // Safety net: if the shopper stated a budget, drop anything priced above it.
     const budget = findBudget(messages);
