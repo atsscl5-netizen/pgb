@@ -1,6 +1,7 @@
 # PARI STORE KNOWLEDGE — parulgargbeauty.com
 # Edit this file on GitHub whenever offers or policies change (Render redeploys automatically, ~1 min).
 # Pari only states offers/codes/rules written here. Last checked against Shopify: 23 Nov 2026.
+# To make an offer disappear by itself, end its line with (until YYYY-MM-DD) — it stops showing after that date (India time).
 
 ## CURRENT OFFERS — ALL APPLY AUTOMATICALLY IN THE CART (no code to type)
 - FREE SHIPPING on orders of ₹399 and above (India). Below ₹399 a small shipping charge applies, shown at checkout.
@@ -30,6 +31,10 @@
 - FIRST100 — ₹100 off your FIRST order of ₹999 or more. For new customers only, one use per customer. Enter it at checkout.
 - Do NOT share or invent any other code (no WELCOME / popup codes). Birthday coupons are personal and sent individually — never give them out.
 - If asked whether a code works together with the automatic offers: say the final best price is shown at checkout; don't promise stacking.
+
+## PAYMENT OFFERS (bank / card / UPI / wallet)
+- None configured right now. Do not mention any bank, card, UPI or wallet offer. If asked, say any payment offer that applies is shown at checkout.
+- (Team: add lines here like "- 10% off with XYZ Bank credit cards, max ₹150, on orders ₹1,499+ (until 2027-01-31)".)
 
 ## 10-IN-1 PACK SHADES (only sold inside the pack)
 - The 10-in-1 Ultimate Silk Matte Lipstick Collection (pack of 10 minis, ₹990) has these shades: Aura 01 (everyday nude), Regal 02 (deep brown), Vibe 03 (everyday favourite), Charm 04 (soft mauve), Elan 05 (fresh pink), Flair 06 (classic rose), Swank 07 (rich rose), Plush 08 (pink plum), Vogue 09 (timeless red), Grace 10 (deep maroon). Link: /products/the-ultimate-silk-matte-collection-10-signature-shades
