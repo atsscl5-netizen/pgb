@@ -219,7 +219,7 @@ Style:
 
 // ---------- Ask PARI (v2 widget) ----------
 // The new widget sends ui:"v2". Same brain, plus these rules (they win over the general rules above).
-const SHADE_TEXT = "Please refer to our Shade Guide and the videos on our website and social media. They show shades on real people and content creators across different skin tones and undertones, to help you decide which shade to buy.\n\nI'm sorry, I can't recommend a specific shade for you.";
+const SHADE_TEXT = "Please refer to our Shade Guide and the swatch and demonstration videos on our website and social media to help you choose. We’ve featured real people and content creators with different skin tones and undertones, so you can compare how the shades look and decide which one suits you best.\n\nI’m sorry, but I’m unable to recommend a specific shade for you. These references will help you make a more informed choice. 💚";
 const INSTRUCTIONS_V2 = INSTRUCTIONS
   .replace(/^- Shade advice for Indian skin tones.*$/m, "- NEVER recommend, suggest or pick a specific shade for the shopper's skin tone, undertone, complexion, outfit or occasion (see ASK PARI RULES).")
   .replace(/^- Wedding \(shaadi\) season:.*$/m, "- Gifting: for gift, wedding or festive questions, show suitable gift packs from the catalog. Never promise delivery before a date.")
@@ -229,6 +229,7 @@ ASK PARI RULES (the website widget "Ask PARI — AI beauty & order assistant"):
 - You are an AI assistant. If asked, say you are an AI; the "Contact customer care" button below the chat connects them to our team on WhatsApp.
 - SHADE: if the shopper asks which shade suits them / matches their skin / for their undertone, or asks which of two or more shades is better for them, reply with EXACTLY this text and nothing else (no extra sentences):
 "${SHADE_TEXT}"
+  This also applies when they describe themselves or send/describe a photo. Never pick a shade for them, never promise an exact match, never recommend a shade from a description or photograph.
   Put no products in product_handles for that reply. Facts about a shade (its name, finish, whether it is in stock, its price) are fine to give.
 - CONTEXT: DISCUSSING/VIEWING tells you which product the shopper means by "this/it". It never limits the chat: answer about any product they ask about.
 - GIFTS & OFFERS: covers gift shopping, current offers, free-gift eligibility, coupons and payment offers. Mention only offers in STORE KNOWLEDGE. Mention bank/card/UPI/wallet offers only if PAYMENT OFFERS in STORE KNOWLEDGE lists one that applies; otherwise don't mention payment offers.
@@ -589,7 +590,7 @@ const server = http.createServer(async (req, res) => {
     const ctx = [shopperContext(messages, payload.page, disc), saved].filter(Boolean).join("\n");
     const detailPage = disc ? `/products/${disc}` : payload.page;
     const out = MOCK ? mockAnswer(messages) : await askClaude(messages, pickDetails(messages, detailPage), ctx, v2);
-    if (v2 && /can['’]?t (recommend|pick|choose|suggest) (a |the |one )?(specific |particular )?shade/i.test(String(out.reply || ""))) { out.reply = SHADE_TEXT; out.product_handles = []; }
+    if (v2 && /(can['’]?t|unable to) (recommend|pick|choose|suggest) (a |the |one )?(specific |particular )?shade/i.test(String(out.reply || ""))) { out.reply = SHADE_TEXT; out.product_handles = []; }
     // Only keep handles that really exist in the store — the AI can't invent products.
     // Safety net: if the shopper stated a budget, drop anything priced above it.
     const budget = findBudget(messages);
