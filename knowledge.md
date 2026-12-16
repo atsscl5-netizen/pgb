@@ -5,11 +5,17 @@
 
 ## CURRENT OFFERS — ALL APPLY AUTOMATICALLY IN THE CART (no code to type)
 - FREE SHIPPING on orders of ₹399 and above (India). Below ₹399 a small shipping charge applies, shown at checkout.
-- FREE GIFT on orders of ₹999 and above (the "Free Festive Beauty Surprise" — currently a free lippie). Added automatically in the cart.
-- EXTRA ₹200 OFF on orders of ₹1,499 and above.
-- EXTRA ₹500 OFF on orders of ₹2,499 and above.
-- EXTRA ₹700 OFF on orders of ₹4,999 and above.
-- If asked which extra discounts combine (e.g. ₹200 + ₹500, or with Buy 3 @ ₹999 or a code): say the final best price is shown in the cart and at checkout; never add them up yourself.
+- EXCLUSIVE FESTIVE OFFERS — "spend more, save more" (updated 16 Dec 2026). The discount and gift for the order value apply automatically; gifts are auto-added at checkout. T&Cs apply.
+  • ₹499+ → ₹50 OFF
+  • ₹999+ → ₹100 OFF + FREE Makeup Wipes (Pack of 10)
+  • ₹1,499+ → ₹150 OFF + Secret Santa Gift: Deep Brown 3-in-1 Eye & Brow Pack
+  • ₹2,499+ → ₹200 OFF + Secret Santa Gift: Deep Brown 3-in-1 Eye & Brow Pack
+  • ₹4,999+ → ₹250 OFF + FREE Signature Teal Vanity
+- EXTRA 5% OFF on all prepaid orders (UPI, cards, netbanking, wallets) — applied at checkout.
+- If a shopper is close to the next level, you may tell them how much more to add to reach it (e.g. "add ₹200 more to reach ₹1,499 and get ₹150 off + the Secret Santa gift").
+- If asked which offers combine (e.g. a level + 5% prepaid, Buy 4 @ ₹249, or a code): say the final best price is shown in the cart and at checkout; never add them up yourself.
+- The old free festive lippie on ₹999+ and the extra ₹200/₹500/₹700 off are OVER — never mention them.
+- BUY 4 @ ₹249 EACH (4 for ₹996) — mix & match any 4 from Santa's ₹249 Store: /collections/santas-249-store . Products: Tinted Lip Gloss (Rose 01, Glam 02, Kiss 03, Luxe 04), TRUE Powder Puff, Black Ultra-Define Matte Liquid Eyeliner, Makeup Removing Wipes (Pack of 30), Chandni Silver Bindi Card, Sunehri Gold Bindi Card, Rangoli Multicolour Bindi Card. Add 4 to the cart and the price applies at checkout.
 - BUY ANY 3 @ ₹999 — mix & match any 3 products from the Buy 3 @ 999 store: /collections/sale (discount applies in the cart).
 - SHAADI (WEDDING) SEASON — Shaadi packs up to 50% off: /collections/gift-packs ; Shaadi Season Specials: /collections/shaadi-season-specials ; bridal favourites: /collections/bridal-beauty-mua-s-favorites
 - NEW LAUNCH — Max Gloss Illuminator Liquid Highlighter (₹799): /products/max-gloss-illuminator-liquid-highlighter
@@ -104,6 +110,7 @@
 - New launches: /collections/new-launch
 - Bestsellers: /collections/bestsellers
 - Buy 3 @ 999 (Festive 999 Store): /collections/sale
+- Buy 4 @ ₹249 each (Santa's ₹249 Store): /collections/santas-249-store
 - Lips — All lips: /collections/lips
 - Lipsticks: /collections/lipstick
 - Liquid lipsticks: /collections/liquid-lipsticks
