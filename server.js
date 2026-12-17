@@ -136,7 +136,8 @@ async function loadCatalog() {
     .map((p) => ({ handle: p.handle, title: decodeEntities(p.title), price: Number(p.price), url: p.url || `${STORE_URL}/products/${p.handle}`,
       image: p.image && String(p.image).startsWith("//") ? `https:${p.image}` : p.image }));
   soldOut = new Map(gone.map((p) => [p.handle, p]));
-  soldOutText = gone.map((p) => `${p.handle} | ${p.title} | ₹${p.price}`).join("\n");
+  // Lip crayons are "taking a break" (team decision): keep them off the back-in-stock list so Pari uses that line.
+  soldOutText = gone.filter((p) => !/lip crayon|crayon pack/i.test(p.title)).map((p) => `${p.handle} | ${p.title} | ₹${p.price}`).join("\n");
   catalogText = clean.map((p) => {
     const mrp = p.compare_at && Number(p.compare_at) > Number(p.price) ? ` (MRP ₹${p.compare_at})` : "";
     const shade = p.shade ? ` | shade: ${p.shade}` : "";
@@ -627,7 +628,8 @@ const server = http.createServer(async (req, res) => {
       .map(({ handle, title, price, compare_at, variant_id, image, url, shade }) =>
         ({ handle, title, price, compare_at, variant_id, image, url, shade }));
     const reply = String(out.reply || "").slice(0, 800);
-    const gone = out.notify_handle && soldOut.get(String(out.notify_handle).trim());
+    const goneRaw = out.notify_handle && soldOut.get(String(out.notify_handle).trim());
+    const gone = goneRaw && !/lip crayon|crayon pack/i.test(goneRaw.title) ? goneRaw : null;
     const notify = gone ? { handle: gone.handle, title: gone.title, image: gone.image, price: gone.price } : null;
     send(res, 200, {
       reply,
