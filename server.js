@@ -247,6 +247,26 @@ function liveKnowledge() {
   }).join("\n");
 }
 
+// Offer card for the chat, built from the CURRENT OFFERS levels in knowledge.md ("  • ₹999+ → ₹70 OFF + FREE ...")
+// and the "CARD EXTRAS:" line, so the team updates offers in one place.
+function offerCard() {
+  const k = liveKnowledge();
+  const i = k.indexOf("- EXCLUSIVE FESTIVE OFFERS");
+  if (i < 0) return null;
+  const levels = [];
+  for (const line of k.slice(i).split("\n").slice(1)) {
+    const m = line.match(/^\s*•\s*(₹[\d,]+\+)\s*→\s*(.+)$/);
+    if (!m) break;
+    const parts = m[2].split(/\s*\+\s*FREE\s+/i);
+    levels.push({ min: m[1], off: parts[0].trim(), gift: parts.slice(1).join(" + ").trim() });
+  }
+  if (!levels.length) return null;
+  const em = k.match(/^- CARD EXTRAS:\s*(.+)$/m);
+  const extras = em ? em[1].split("|").map((x) => x.trim()).filter(Boolean).slice(0, 5) : [];
+  return { title: "Festive offers", tag: "Auto-applied", levels, extras, note: "Discounts apply in your cart · gifts auto-added at checkout · T&Cs apply" };
+}
+const OFFER_CARD_RULE = `OFFER CARD is ON: when the shopper asks about offers, discounts, free gifts, coupons or taps "Gifts & offers", set show_offers=true. The chat then shows a card with every offer level, its gift and the extras (5% prepaid, free shipping, Buy 4 @ ₹249, FIRST100). So do NOT list the levels or extras in your reply: write ONE short friendly sentence (e.g. "Here are our current offers — they apply automatically!"), plus one short line only if the shopper asked something specific (e.g. how much more to add for the next level). You may still show gift-pack products.`;
+
 const RESPOND_TOOL = {
   name: "reply_to_shopper",
   description:
@@ -267,6 +287,10 @@ const RESPOND_TOOL = {
         type: "string",
         description: "Only when the shopper wants a product from the SOLD OUT list: its exact handle, so the chat shows a 'Notify me when it's back' box. Otherwise leave out.",
       },
+      show_offers: {
+        type: "boolean",
+        description: "Only if OFFER CARD is on in the rules: true when the reply is about current offers, discounts, free gifts or coupons, so the chat shows the offer card.",
+      },
       links: {
         type: "array", maxItems: 3,
         description: "Up to 3 store links with paths copied exactly from STORE KNOWLEDGE, e.g. {title:'Shaadi Packs', url:'/collections/gift-packs'}.",
@@ -281,10 +305,10 @@ const RESPOND_TOOL = {
   },
 };
 
-async function askClaude(messages, detailsText, contextText, v2) {
+async function askClaude(messages, detailsText, contextText, v2, card) {
   const lessons = await lessonsText();
   const system = [
-    { type: "text", text: v2 ? INSTRUCTIONS_V2 : INSTRUCTIONS },
+    { type: "text", text: v2 ? INSTRUCTIONS_V2 + (card ? "\n\n" + OFFER_CARD_RULE : "") : INSTRUCTIONS },
     { type: "text", text: `STORE KNOWLEDGE:\n${liveKnowledge() || "(none)"}` },
     // Lessons Pari learned from reviewing past chats (approved on the dashboard). Changes at most once a day.
     ...(lessons ? [{ type: "text", text: `LEARNED TIPS (from reviewing past chats — follow them unless they conflict with the rules above; never invent offers, prices or products):\n${lessons}` }] : []),
@@ -586,10 +610,11 @@ const server = http.createServer(async (req, res) => {
     await ensureCatalog();
     const saved = await saveTypedContact(messages, payload);
     const v2 = payload.ui === "v2";
+    const card = v2 && Array.isArray(payload.features) && payload.features.includes("offer_card");
     const disc = v2 && payload.context && payload.context.mode === "discussing" ? String(payload.context.handle || "").replace(/[^\w-]/g, "").slice(0, 120) : "";
     const ctx = [shopperContext(messages, payload.page, disc), saved].filter(Boolean).join("\n");
     const detailPage = disc ? `/products/${disc}` : payload.page;
-    const out = MOCK ? mockAnswer(messages) : await askClaude(messages, pickDetails(messages, detailPage), ctx, v2);
+    const out = MOCK ? mockAnswer(messages) : await askClaude(messages, pickDetails(messages, detailPage), ctx, v2, card);
     if (v2 && /(can['’]?t|unable to) (recommend|pick|choose|suggest) (a |the |one )?(specific |particular )?shade/i.test(String(out.reply || ""))) { out.reply = SHADE_TEXT; out.product_handles = []; }
     // Only keep handles that really exist in the store — the AI can't invent products.
     // Safety net: if the shopper stated a budget, drop anything priced above it.
@@ -610,6 +635,7 @@ const server = http.createServer(async (req, res) => {
       notify,
       suggestions: (out.suggestions || []).slice(0, 3).map((s) => String(s).slice(0, 40)),
       links: cleanLinks(out.links),
+      offers: card && out.show_offers ? offerCard() : null,
     }, origin);
     // Save the question + answer for the dashboard (after replying, so it never slows the chat down).
     logChat({ sid: payload.sid, page: payload.page, cart: payload.cart, ua: req.headers["user-agent"],
