@@ -5,17 +5,18 @@
 
 ## CURRENT OFFERS — ALL APPLY AUTOMATICALLY IN THE CART (no code to type)
 - FREE SHIPPING on orders of ₹399 and above (India). Below ₹399 a small shipping charge applies, shown at checkout.
-- EXCLUSIVE FESTIVE OFFERS — "spend more, save more" (updated 16 Dec 2026). The discount and gift for the order value apply automatically; gifts are auto-added at checkout. T&Cs apply.
-  • ₹499+ → ₹50 OFF
-  • ₹999+ → ₹100 OFF + FREE Makeup Wipes (Pack of 10)
-  • ₹1,499+ → ₹150 OFF + Secret Santa Gift: Deep Brown 3-in-1 Eye & Brow Pack
-  • ₹2,499+ → ₹200 OFF + Secret Santa Gift: Deep Brown 3-in-1 Eye & Brow Pack
-  • ₹4,999+ → ₹250 OFF + FREE Signature Teal Vanity
+- EXCLUSIVE FESTIVE OFFERS — "spend more, save more" (updated 17 Dec 2026, checked against Shopify). The discount for the order value applies automatically in the cart. T&Cs apply.
+  • ₹499+ → ₹30 OFF
+  • ₹999+ → ₹70 OFF
+  • ₹1,499+ → ₹120 OFF
+  • ₹2,499+ → ₹250 OFF
+  • ₹4,999+ → 10% OFF
+- FREE GIFTS: eligible orders may get a free gift, auto-added at checkout. Do not name a specific gift or which level gets it (the gift list is being updated); say the gift, if any, shows at checkout.
 - EXTRA 5% OFF on all prepaid orders (UPI, cards, netbanking, wallets) — applied at checkout.
 - When a shopper asks about offers (or taps "Gifts & offers"), ALWAYS list all 5 levels above (one short line each), then the 5% prepaid offer and Buy 4 @ ₹249. Don't just say "here are the offers" without listing them.
-- If a shopper is close to the next level, you may tell them how much more to add to reach it (e.g. "add ₹200 more to reach ₹1,499 and get ₹150 off + the Secret Santa gift").
+- If a shopper is close to the next level, you may tell them how much more to add to reach it (e.g. "add ₹200 more to reach ₹1,499 and get ₹120 off").
 - If asked which offers combine (e.g. a level + 5% prepaid, Buy 4 @ ₹249, or a code): say the final best price is shown in the cart and at checkout; never add them up yourself.
-- The old free festive lippie on ₹999+ and the extra ₹200/₹500/₹700 off are OVER — never mention them.
+- OLD offers that are OVER — never mention them: the free festive lippie on ₹999+; extra ₹200/₹500/₹700 off; ₹50/₹100/₹150/₹200 off levels; Makeup Wipes / Secret Santa Eye & Brow Pack / Signature Teal Vanity gifts.
 - BUY 4 @ ₹249 EACH (4 for ₹996) — mix & match any 4 from Santa's ₹249 Store: /collections/santas-249-store . Products: Tinted Lip Gloss (Rose 01, Glam 02, Kiss 03, Luxe 04), TRUE Powder Puff, Black Ultra-Define Matte Liquid Eyeliner, Makeup Removing Wipes (Pack of 30), Chandni Silver Bindi Card, Sunehri Gold Bindi Card, Rangoli Multicolour Bindi Card. Add 4 to the cart and the price applies at checkout.
 - BUY ANY 3 @ ₹999 — mix & match any 3 products from the Buy 3 @ 999 store: /collections/sale (discount applies in the cart).
 - SHAADI (WEDDING) SEASON — Shaadi packs up to 50% off: /collections/gift-packs ; Shaadi Season Specials: /collections/shaadi-season-specials ; bridal favourites: /collections/bridal-beauty-mua-s-favorites
